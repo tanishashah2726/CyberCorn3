@@ -377,6 +377,7 @@ public class Cybercorn extends ApplicationAdapter {
             if (btn("Upgrade", 20, 110, 120, 40, t.lvl < 5 && m1 >= TUC[t.type])) { m1 -= TUC[t.type]; t.spent += TUC[t.type]; t.lvl++; }
             if (btn("Sell", 150, 110, 120, 40, true)) { m1 += t.spent / 2; towers.remove(t); selTower = null; }
         }
+        
         // hack overlay
         if (hacked) {
             for (int i = 0; i < 400; i++) rc(rnd.nextInt(W), rnd.nextInt(680), 2 + rnd.nextInt(30), 2, new Color(1, 1, 1, .25f + rnd.nextFloat() * .3f));
