@@ -603,11 +603,21 @@ public class Cybercorn extends ApplicationAdapter {
                 p2Points += 10; reachedThisWave++; barnShake = 0.5f; play("barn", 0.9f, 1f); burst(BARN_X - 40, BARN_Y, RED_HI, 10);
             } else { path.pointAt(e.dist, tmpP); e.x = tmpP.x; e.y = tmpP.y; }
         }
+<<<<<<< HEAD
         // 3) towers pick the enemy furthest along the path inside their range
         for (Tower t : towers) {
             t.animT += dt; t.shootT = Math.max(0, t.shootT - dt); t.cooldown = Math.max(0, t.cooldown - dt);
             t.target = findTarget(t);
             if (t.target != null && t.cooldown <= 0) fire(t);
+=======
+        
+        // hack overlay
+        if (hacked) {
+            for (int i = 0; i < 400; i++) rc(rnd.nextInt(W), rnd.nextInt(680), 2 + rnd.nextInt(30), 2, new Color(1, 1, 1, .25f + rnd.nextFloat() * .3f));
+            rc(390, 300, 500, 90, new Color(0, 0, 0, .8f));
+            txt("HACKED!  Click / SPACE to fill the bar!", W / 2f, 380, 1.4f, Color.RED, true);
+            bar(410, 315, 460, 30, hackBar / 100f, Color.CYAN);
+>>>>>>> dbed57b4f2e9586fb119427d43c696342e57d0f2
         }
         // 4) projectiles home in on their targets
         for (Shot s : shots) {
