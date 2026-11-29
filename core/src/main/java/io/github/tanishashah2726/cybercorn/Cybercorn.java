@@ -1,4 +1,3 @@
-
 package io.github.tanishashah2726.cybercorn;
 
 import com.badlogic.gdx.ApplicationAdapter;
@@ -63,7 +62,7 @@ public class Cybercorn extends ApplicationAdapter {
         //        label        description                 range interval dmg cost rangeUp dmgUp upgradeCost
         SCARECROW("Scarecrow", "Summons crows to attack", 50, 0.7f, 10, 30, 5, 5, 40),
         MICROWAVE("Microwave", "Shoots balls of fire", 40, 1.0f, 15, 40, 3, 3, 45),
-        FARMER("Farmer", "Shoots pitchforks", 70, 0.3f, 5, 60, 3, 5, 50);
+        FARMER("Farmer", "Shoots pitchforks", 70, 0.3f, 5, 100, 3, 5, 50);
         final String label, desc; final int range, damage, cost, rangeUp, damageUp, upgradeCost; final float interval;
         TowerType(String l, String d, int r, float iv, int dm, int c, int ru, int du, int uc) {
             label = l; desc = d; range = r; interval = iv; damage = dm; cost = c; rangeUp = ru; damageUp = du; upgradeCost = uc;
@@ -71,8 +70,8 @@ public class Cybercorn extends ApplicationAdapter {
     }
 
     enum EnemyType {
-        EASY("Easy Corn", "Mostly corn, 20% robot", 40, 5, 15, 30, 10, 10, 3, 40),
-        MEDIUM("Medium Corn", "Mostly corn, 50% robot", 75, 10, 10, 40, 25, 15, 3, 45),
+        EASY("Easy Corn", "Mostly corn, 20% robot", 40, 5, 15, 20, 10, 10, 3, 40),
+        MEDIUM("Medium Corn", "Mostly corn, 50% robot", 75, 10, 10, 35, 25, 15, 3, 45),
         HARD("Hard Corn", "Mostly corn, 80% robot", 150, 15, 5, 60, 45, 30, 3, 50);
         final String label, desc; final int health, barnDamage, speed, cost, hpUp, dmgUp, spdUp, upgradeCost;
         EnemyType(String l, String d, int h, int bd, int s, int c, int hu, int du, int su, int uc) {
@@ -1002,7 +1001,7 @@ public class Cybercorn extends ApplicationAdapter {
         resetWorld(); resetPlayer(p1); resetPlayer(p2); roster.clear();
         for (int i = 0; i < 3; i++) enemyLevel[i] = 0;
         for (int i = 0; i < 5; i++) { b1Active[i] = false; b2Active[i] = false; }
-        mpWave = 1; mpPhase = 0; buyTimer = 120; mpPanel = 1; p1Placing = false; curCol = 9; curRow = 6;
+        mpWave = 1; mpPhase = 0; buyTimer = 90; mpPanel = 1; p1Placing = false; curCol = 9; curRow = 6;
         setMap(1.0f, 240, 45); go(Screen.MP);
     }
 
