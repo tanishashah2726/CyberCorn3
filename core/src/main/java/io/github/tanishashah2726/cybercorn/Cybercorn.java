@@ -43,7 +43,7 @@ public class Cybercorn extends ApplicationAdapter {
     static final float WW = 800, WH = 600;             // world (map) size
     static final float RANGE_SCALE = 2.2f;             // tower "range" units -> world pixels
     static final float SPEED_SCALE = 6f;               // enemy "speed" units -> world pixels / second
-    static final int MAX_TOWER_LEVEL = 5, SP_WAVES = 15, MP_WAVES = 5;
+    static final int MAX_TOWER_LEVEL = 5, SP_WAVES = 15, MP_WAVES = 10;
     static final int CELL = 40, COLS = 20, ROWS = 13;  // multiplayer placement grid
     static final String COL_LETTERS = "ABCDEFGHIJKLMNOPQRST";
     static final float BARN_X = 745, BARN_Y = 295;
@@ -285,8 +285,10 @@ public class Cybercorn extends ApplicationAdapter {
     /** Pre-computes the corn stalks that make up the maze walls (skipping the path corridor). */
     void buildStalks() {
         java.util.Random rnd = new java.util.Random(7); ArrayList<float[]> list = new ArrayList<float[]>();
-        for (float yy = 4; yy < WH; yy += 11)
-            for (float xx = 4; xx < WW; xx += 13) {
+        // Continue the corn-maze scenery beyond the playable map edges. These
+        // extra rows/columns are revealed when the side panels slide away.
+        for (float yy = -110; yy < WH + 170; yy += 11)
+            for (float xx = -170; xx < WW + 300; xx += 13) {
                 float px = xx + rnd.nextFloat() * 7, py = yy + rnd.nextFloat() * 6;
                 if (path.distanceTo(px, py) > 34 && Math.hypot(px - BARN_X, py - BARN_Y) > 58) list.add(new float[]{px, py, rnd.nextFloat()});
             }
@@ -460,7 +462,9 @@ public class Cybercorn extends ApplicationAdapter {
 
     /** Night corn maze: ground, swaying stalk walls, dirt path with centre dashes. */
     void drawField() {
-        px(0, 0, SW, SH, DARK, 1);
+        // The field fills the viewport; the maze details continue past the
+        // playable map so sliding panels never uncover a black strip.
+        px(0, 0, SW, SH, GROUND, 1);
         px(sx(0), sy(0), WW * mapS, WH * mapS, GROUND, 1);
         float pw = 46;
         for (int i = 0; i < path.segLen.length; i++) seg(i, pw + 10, DIRT_EDGE);
@@ -896,10 +900,6 @@ public class Cybercorn extends ApplicationAdapter {
         text("WAVE " + Math.min(wave, SP_WAVES) + " / " + SP_WAVES, 28, SH - 14, 1.7f, CREAM); text("$" + money, 270, SH - 12, 1.9f, GOLD);
         if ((int) (time * 1.5f) % 2 == 0) circle(500, SH - 29, 7, RED_HI, 1);
         text("REC  CAM-01", 516, SH - 20, 1.1f, CREAM);
-        if (waveActive) {
-            text("Enemies: " + (enemies.size() + spawnQueue.size()), 680, SH - 12, 1.2f, CREAM);
-            if (!hacked) text("Next hack: " + (int) Math.ceil(hackTimer) + "s", 680, SH - 34, 1.0f, hackTimer < 4 ? RED_HI : CREAM);
-        }
         if (button(waveActive ? "WAVE RUNNING" : "PLAY  >", SW - 214, SH - 52, 196, 42, OLIVE, !waveActive && !gameOver, 1.25f)) startSpWave();
         if (button(fast ? "x2" : "x1", SW - 284, SH - 52, 56, 42, fast ? AMBER : NAVY, true, 1.25f)) fast = !fast;
         if (toastT > 0) textC(toastText, 640 - 100, SH - 74, 1.4f, new Color(GOLD.r, GOLD.g, GOLD.b, Math.min(1f, toastT)));
@@ -1243,7 +1243,6 @@ public class Cybercorn extends ApplicationAdapter {
         textC("WAVE " + Math.min(mpWave, MP_WAVES) + " / " + MP_WAVES, cx, SH - 6, 1.7f, CREAM);
         textC(mpPhase == 0 ? "BUY PHASE  " + fmtTime(buyTimer) : mpPhase == 1 ? "WAVE IN PROGRESS" : "WAVE OVER", cx, SH - 36, 1.1f, mpPhase == 0 && buyTimer < 15 ? RED_HI : GOLD);
         text("P1 TOWERS: " + p1Points + " pts", cx - hw + 14, SH - 14, 1.15f, OLIVE_HI); textR("P2 CORN: " + p2Points + " pts", cx + hw - 14, SH - 14, 1.15f, RED_HI);
-        if (waveActive) { text("Enemies: " + (enemies.size() + spawnQueue.size()), cx - hw + 14, SH - 38, 0.95f, CREAM); }
         if ((int) (time * 1.5f) % 2 == 0) circle(cx - hw + 20, SH - 52, 5, RED_HI, 1);
         text("REC", cx - hw + 30, SH - 46, 0.8f, CREAM);
     }
