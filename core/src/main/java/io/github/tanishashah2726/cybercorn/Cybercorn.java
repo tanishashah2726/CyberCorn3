@@ -1,5 +1,5 @@
-
 package io.github.tanishashah2726.cybercorn;
+
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
@@ -29,12 +29,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 
+
 /**
  * CYBERCORN - a 2D cyber-themed tower defense (single player + 2 player hot-seat).
  * Everything lives in this one file: game classes, UI, and procedurally synthesized sound.
  * Requires the "assets" folder (sprites/ and intro/) as the working directory.
  */
 public class Cybercorn extends ApplicationAdapter {
+
 
     // =====================================================================
     //  CONSTANTS
@@ -48,6 +50,7 @@ public class Cybercorn extends ApplicationAdapter {
     static final String COL_LETTERS = "ABCDEFGHIJKLMNOPQRST";
     static final float BARN_X = 745, BARN_Y = 295;
 
+
     // Palette from the design document (+ light tints of them for text/highlights)
     static final Color SLATE = Color.valueOf("2D3E44"), NAVY = Color.valueOf("1A2552"), OLIVE = Color.valueOf("577011"),
             AMBER = Color.valueOf("B87700"), RED = Color.valueOf("A61523");
@@ -56,29 +59,33 @@ public class Cybercorn extends ApplicationAdapter {
     static final Color PANEL = NAVY.cpy().lerp(Color.BLACK, 0.3f), GROUND = OLIVE.cpy().lerp(Color.BLACK, 0.55f);
     static final Color DIRT = AMBER.cpy().lerp(SLATE, 0.3f), DIRT_EDGE = AMBER.cpy().lerp(Color.BLACK, 0.6f);
 
+
     enum Screen { MENU, HELP, INTRO, SP, MP }
+
 
     // ---------- Tower / enemy / booster data (straight from the game document) ----------
     enum TowerType {
         //        label        description                 range interval dmg cost rangeUp dmgUp upgradeCost
-        SCARECROW("Scarecrow", "Summons crows to attack", 50, 0.7f, 10, 30, 5, 5, 40),
-        MICROWAVE("Microwave", "Shoots balls of fire", 40, 1.0f, 15, 40, 3, 3, 45),
-        FARMER("Farmer", "Shoots pitchforks", 70, 0.3f, 5, 60, 3, 5, 50);
+        SCARECROW("Scarecrow", "Summons crows to attack", 50, 0.7f, 10, 25, 5, 5, 40),
+        MICROWAVE("Microwave", "Shoots balls of fire", 40, 0.5f, 13, 50, 3, 3, 45),
+        FARMER("Farmer", "Shoots pitchforks", 70, 0.5f, 5, 100, 3, 5, 50);
         final String label, desc; final int range, damage, cost, rangeUp, damageUp, upgradeCost; final float interval;
         TowerType(String l, String d, int r, float iv, int dm, int c, int ru, int du, int uc) {
             label = l; desc = d; range = r; interval = iv; damage = dm; cost = c; rangeUp = ru; damageUp = du; upgradeCost = uc;
         }
     }
 
+
     enum EnemyType {
-        EASY("Easy Corn", "Mostly corn, 20% robot", 40, 5, 15, 30, 10, 10, 3, 40),
-        MEDIUM("Medium Corn", "Mostly corn, 50% robot", 75, 10, 10, 40, 25, 15, 3, 45),
-        HARD("Hard Corn", "Mostly corn, 80% robot", 150, 15, 5, 60, 45, 30, 3, 50);
+        EASY("Easy Corn", "Mostly corn, 20% robot", 40, 5, 15, 10, 10, 10, 3, 40),
+        MEDIUM("Medium Corn", "Mostly corn, 50% robot", 75, 10, 10, 15, 25, 15, 3, 45),
+        HARD("Hard Corn", "Mostly corn, 80% robot", 150, 15, 5, 20, 45, 30, 3, 50);
         final String label, desc; final int health, barnDamage, speed, cost, hpUp, dmgUp, spdUp, upgradeCost;
         EnemyType(String l, String d, int h, int bd, int s, int c, int hu, int du, int su, int uc) {
             label = l; desc = d; health = h; barnDamage = bd; speed = s; cost = c; hpUp = hu; dmgUp = du; spdUp = su; upgradeCost = uc;
         }
     }
+
 
     static final String[] P1_BOOST = {"Sabotage", "Slow Down", "Fire Up", "Hacked", "Security"};
     static final String[] P2_BOOST = {"Sabotage", "Speed Boost", "Teleportation", "Hacked", "Security"};
@@ -96,9 +103,11 @@ public class Cybercorn extends ApplicationAdapter {
             "Forces Player 1 into a button-mashing minigame during buy time. One use.",
             "If you get hacked, the hack bounces to the other player. One use."};
 
+
     // =====================================================================
     //  SMALL DATA CLASSES (objects with constructors + instance methods)
     // =====================================================================
+
 
     /** Sprite-sheet animation cut into a grid of equally sized frames (row-major order). */
     static class Anim {
@@ -115,6 +124,7 @@ public class Cybercorn extends ApplicationAdapter {
         TextureRegion loop(float t) { return frames[((int) (t * fps)) % frames.length]; }
         TextureRegion progress(float p) { return frames[Math.min(frames.length - 1, (int) (MathUtils.clamp(p, 0, 1) * frames.length))]; }
     }
+
 
     /** The winding corn-maze path made of straight segments. */
     static class Path {
@@ -142,6 +152,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     static class Enemy {
         final EnemyType type; final int level; final float maxHp; float hp, dist, speedMul = 1, dmgMul = 1;
         final int barnDamage; boolean dead, reached; int hits; float surviveTimer, flash, animT, x, y;
@@ -151,6 +162,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
         float baseSpeed() { return (type.speed + type.spdUp * level) * SPEED_SCALE; }
     }
+
 
     static class Tower {
         final TowerType type; int level, spent; final float x, y; float cooldown, shootT, shootDur = 0.25f, animT;
@@ -163,10 +175,12 @@ public class Cybercorn extends ApplicationAdapter {
         int sellValue() { return (int) (spent * 0.6f); }
     }
 
+
     static class Shot {
         final TowerType kind; float x, y, dmg, t; final Enemy target; boolean done;
         Shot(TowerType k, float x, float y, Enemy target, float dmg) { kind = k; this.x = x; this.y = y; this.target = target; this.dmg = dmg; }
     }
+
 
     static class Particle {
         float x, y, vx, vy, life, max, size; final Color col;
@@ -175,11 +189,13 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     /** One thing a multiplayer player bought but has not yet locked in with READY. */
     static class Purchase {
         final String label; final int cost; final Runnable undo;
         Purchase(String label, int cost, Runnable undo) { this.label = label; this.cost = cost; this.undo = undo; }
     }
+
 
     static class Player {
         int money = 50, tab, security, points; boolean ready, hacked; float hackBar, toastT; String toast = "";
@@ -187,6 +203,7 @@ public class Cybercorn extends ApplicationAdapter {
         final boolean[] boughtBoost = new boolean[5];
         final ArrayList<Purchase> pending = new ArrayList<Purchase>();
     }
+
 
     // =====================================================================
     //  FIELDS
@@ -196,12 +213,15 @@ public class Cybercorn extends ApplicationAdapter {
     Anim aEasy, aMed, aHard, aCrow, aFire, aFork; final Anim[][] towerAnims = new Anim[3][3];
     Texture[] introFrames; float introT;
 
+
     // input state (refreshed every frame)
     float mx, my, time, fade = 1; boolean clicked, rightClicked; final Vector2 tmpV = new Vector2(), tmpP = new Vector2();
     float helpScroll; int helpTab; int hoverNow, hoverPrev; boolean muted;
 
+
     Screen screen = Screen.MENU;
     float mapS = 1.6f, mapOX, mapOY = -150;            // world -> screen transform
+
 
     // shared simulation state
     Path path; ArrayList<Enemy> enemies = new ArrayList<Enemy>(); ArrayList<Tower> towers = new ArrayList<Tower>();
@@ -213,22 +233,26 @@ public class Cybercorn extends ApplicationAdapter {
     float[] stalkX, stalkY, stalkShade;
     boolean gameOver; String endTitle = "", endSub = ""; ArrayList<String> endLines = new ArrayList<String>();
 
+
     // single player state
     int money, wave = 1, secLevel; boolean panelOpen = true, fast, hacked, popupOpen; float panelAnim = 1, popupAnim, hackTimer, hackBar;
     TowerType placingType; Tower selected; String toastText = ""; float toastT;
 
+
     // multiplayer state
     final Player p1 = new Player(), p2 = new Player();
     int mpWave = 1, mpPhase;                           // phases: 0 buy, 1 wave, 2 intermission
-    float buyTimer = 120, interTimer, mpPanel = 1;
+    float buyTimer = 60, interTimer, mpPanel = 1;
     final ArrayList<Integer> roster = new ArrayList<Integer>(); final int[] enemyLevel = new int[3];
     final boolean[] b1Active = new boolean[5], b2Active = new boolean[5];
     boolean p1Placing; TowerType p1PlaceType; int curCol = 9, curRow = 6;
+
 
     // audio
     static final int SR = 22050;
     final HashMap<String, Sound> sfx = new HashMap<String, Sound>(); final HashMap<String, Float> lastPlayed = new HashMap<String, Float>();
     Music music;
+
 
     // =====================================================================
     //  LIFECYCLE
@@ -246,9 +270,12 @@ public class Cybercorn extends ApplicationAdapter {
         music.play();
     }
 
+
     @Override public void resize(int w, int h) { vp.update(w, h, true); }
 
+
     @Override public void dispose() { batch.dispose(); font.dispose(); }
+
 
     /** Loads every sprite sheet. Sheets are grids of frames; counts come from the Piskel files. */
     void loadArt() {
@@ -263,7 +290,9 @@ public class Cybercorn extends ApplicationAdapter {
         barnTex = new Texture(Gdx.files.internal("sprites/barn.png")); barnTex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
     }
 
+
     Anim enemyAnim(EnemyType t) { return t == EnemyType.EASY ? aEasy : t == EnemyType.MEDIUM ? aMed : aHard; }
+
 
     /** Soft-edged filled circle (or thin ring) texture generated in code. */
     Texture makeCircle(boolean ring) {
@@ -276,11 +305,13 @@ public class Cybercorn extends ApplicationAdapter {
         Texture t = new Texture(pm); pm.dispose(); t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); return t;
     }
 
+
     /** The serpentine path: starts off-screen left, ends at the barn on the right. */
     void buildPath() {
         path = new Path(new float[]{-40, 110, 110, 270, 270, 430, 430, 590, 590, 690},
                         new float[]{110, 110, 470, 470, 170, 170, 470, 470, 270, 270});
     }
+
 
     /** Pre-computes the corn stalks that make up the maze walls (skipping the path corridor). */
     void buildStalks() {
@@ -295,6 +326,7 @@ public class Cybercorn extends ApplicationAdapter {
         stalkX = new float[list.size()]; stalkY = new float[list.size()]; stalkShade = new float[list.size()];
         for (int i = 0; i < list.size(); i++) { stalkX[i] = list.get(i)[0]; stalkY[i] = list.get(i)[1]; stalkShade[i] = list.get(i)[2]; }
     }
+
 
     // =====================================================================
     //  AUDIO - every sound effect and the music loop are synthesized here in Java
@@ -327,7 +359,9 @@ public class Cybercorn extends ApplicationAdapter {
         music = makeMusic(dir); music.setLooping(true); music.setVolume(0.32f);
     }
 
+
     float[] buf(float sec) { return new float[(int) (sec * SR)]; }
+
 
     /** Adds one synthesized note into a buffer. wave: 0 sine, 1 square, 2 saw, 3 noise, 4 triangle. */
     void note(float[] b, float start, float dur, float f0, float f1, int wave, float vol, float decay) {
@@ -347,6 +381,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     byte[] toWav(float[] b) {
         float peak = 0.01f; for (float v : b) peak = Math.max(peak, Math.abs(v));
         float gain = Math.min(1f, 0.9f / peak);
@@ -358,11 +393,14 @@ public class Cybercorn extends ApplicationAdapter {
         return bb.array();
     }
 
+
     void addSfx(FileHandle dir, String name, float[] b) {
         FileHandle f = dir.child(name + ".wav"); f.writeBytes(toWav(b), false); sfx.put(name, Gdx.audio.newSound(f));
     }
 
+
     float hz(int semitonesFromA4) { return (float) (440 * Math.pow(2, semitonesFromA4 / 12.0)); }
+
 
     /** A moody 8-bar chiptune loop (Am - F - C - G) with arpeggios, bass and hi-hats. */
     Music makeMusic(FileHandle dir) {
@@ -385,6 +423,7 @@ public class Cybercorn extends ApplicationAdapter {
         return Gdx.audio.newMusic(f);
     }
 
+
     void play(String name) { play(name, 0.8f, 1f); }
     void play(String name, float vol, float pitch) {
         if (muted) return;
@@ -395,10 +434,12 @@ public class Cybercorn extends ApplicationAdapter {
         if (s != null) s.play(vol, pitch, 0);
     }
 
+
     // =====================================================================
     //  DRAW HELPERS
     // =====================================================================
     final Color tc = new Color(), tc2 = new Color();
+
 
     float sx(float wx) { return mapOX + wx * mapS; }
     float sy(float wy) { return mapOY + wy * mapS; }
@@ -408,15 +449,18 @@ public class Cybercorn extends ApplicationAdapter {
     boolean inside(float x, float y, float w, float h) { return mx >= x && mx <= x + w && my >= y && my <= y + h; }
     boolean just(int key) { return Gdx.input.isKeyJustPressed(key); }
 
+
     void px(float x, float y, float w, float h, Color c, float a) { batch.setColor(c.r, c.g, c.b, c.a * a); batch.draw(pxTex, x, y, w, h); }
     void circle(float cx, float cy, float r, Color c, float a) { batch.setColor(c.r, c.g, c.b, c.a * a); batch.draw(circleTex, cx - r, cy - r, r * 2, r * 2); }
     void ring(float cx, float cy, float r, Color c, float a) { batch.setColor(c.r, c.g, c.b, c.a * a); batch.draw(ringTex, cx - r, cy - r, r * 2, r * 2); }
     void sprite(TextureRegion r, float cx, float cy, float w, float h, float a) { batch.setColor(1, 1, 1, a); batch.draw(r, cx - w / 2, cy - h / 2, w, h); }
 
+
     /** Bordered panel with a subtle top sheen. */
     void panel(float x, float y, float w, float h, Color fill, Color border, float a) {
         px(x - 2, y - 2, w + 4, h + 4, border, a); px(x, y, w, h, fill, a); px(x, y + h * 0.55f, w, h * 0.45f, Color.WHITE, 0.035f * a);
     }
+
 
     void text(String s, float x, float yTop, float sc, Color c) {
         font.getData().setScale(sc); font.setColor(0, 0, 0, 0.6f * c.a); font.draw(batch, s, x + 1.5f, yTop - 1.5f); font.setColor(c); font.draw(batch, s, x, yTop);
@@ -433,6 +477,7 @@ public class Cybercorn extends ApplicationAdapter {
     }
     float wrapH(String s, float w, float sc) { font.getData().setScale(sc); gl.setText(font, s, Color.WHITE, w, Align.left, true); return gl.height; }
 
+
     /** Immediate-mode button: draws itself and returns true on the frame it is clicked. */
     boolean button(String label, float x, float y, float w, float h, Color base, boolean enabled, float sc) {
         boolean hover = enabled && inside(x, y, w, h); int id = (int) (x * 7 + y * 13 + w);
@@ -445,11 +490,13 @@ public class Cybercorn extends ApplicationAdapter {
         return false;
     }
 
+
     void bar(float x, float y, float w, float h, float frac) {
         frac = MathUtils.clamp(frac, 0, 1);
         px(x - 1.5f, y - 1.5f, w + 3, h + 3, DARK, 0.9f); px(x, y, w, h, SLATE, 1);
         px(x, y, w * frac, h, frac > 0.5f ? OLIVE_HI : frac > 0.25f ? AMBER : RED_HI, 1); px(x, y + h * 0.5f, w * frac, h * 0.5f, Color.WHITE, 0.15f);
     }
+
 
     // =====================================================================
     //  WORLD DRAWING (map transform: sx/sy/mapS)
@@ -459,6 +506,7 @@ public class Cybercorn extends ApplicationAdapter {
         float len = (float) Math.hypot(x1 - x0, y1 - y0), ang = MathUtils.atan2(y1 - y0, x1 - x0) * MathUtils.radiansToDegrees;
         batch.setColor(c); batch.draw(pxR, x0, y0 - w * mapS / 2, 0, w * mapS / 2, len, w * mapS, 1, 1, ang);
     }
+
 
     /** Night corn maze: ground, swaying stalk walls, dirt path with centre dashes. */
     void drawField() {
@@ -485,6 +533,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     void drawBarn() {
         float shake = barnShake > 0 ? MathUtils.sin(time * 70) * 4 * barnShake : 0, cx = sx(BARN_X), cy = sy(BARN_Y);
         batch.setColor(0, 0, 0, 0.4f); batch.draw(circleTex, cx - 56 * mapS, cy - 56 * mapS, 112 * mapS, 30 * mapS);
@@ -494,7 +543,9 @@ public class Cybercorn extends ApplicationAdapter {
         textC("BARN  " + (int) Math.ceil(barnHealth), cx, cy - 74 * mapS, 0.8f * mapS, CREAM);
     }
 
+
     float effInterval(Tower t) { return t.type.interval / towerSpeedMul * (t.sabotaged ? 2f : 1f); }
+
 
     TextureRegion towerFrame(Tower t) {
         Anim[] a = towerAnims[t.type.ordinal()];
@@ -503,6 +554,7 @@ public class Cybercorn extends ApplicationAdapter {
         return a[0].loop(t.animT);
     }
 
+
     void drawTower(Tower t) {
         float cx = sx(t.x), cy = sy(t.y), m = mapS;
         batch.setColor(0, 0, 0, 0.35f); batch.draw(circleTex, cx - 20 * m, cy - 14 * m, 40 * m, 15 * m);
@@ -510,6 +562,7 @@ public class Cybercorn extends ApplicationAdapter {
         batch.draw(towerFrame(t), cx - 27 * m, cy - 12 * m, 54 * m, 54 * m);
         for (int i = 0; i < t.level; i++) px(cx - 14 * m + i * 6 * m, cy - 19 * m, 4 * m, 4 * m, GOLD, 1);
     }
+
 
     void drawEnemy(Enemy e) {
         float cx = sx(e.x), cy = sy(e.y), m = mapS, size = (e.type == EnemyType.HARD ? 46 : e.type == EnemyType.MEDIUM ? 42 : 38) * m;
@@ -520,6 +573,7 @@ public class Cybercorn extends ApplicationAdapter {
         batch.draw(enemyAnim(e.type).loop(e.animT), cx - size / 2, cy - 6 * m, size, size);
         if (e.hp < e.maxHp) bar(cx - 16 * m, cy + size - 2 * m, 32 * m, 4 * m, e.hp / e.maxHp);
     }
+
 
     void drawShots() {
         float m = mapS;
@@ -539,11 +593,13 @@ public class Cybercorn extends ApplicationAdapter {
         for (Particle p : parts) circle(sx(p.x), sy(p.y), p.size * mapS * (p.life / p.max), p.col, Math.min(1f, p.life / p.max * 1.5f));
     }
 
+
     void drawEntities() {
         for (Tower t : towers) drawTower(t);
         for (Enemy e : enemies) drawEnemy(e);
         drawShots();
     }
+
 
     /** Security camera look: scanlines, vignette, corner brackets. */
     void drawCamOverlay() {
@@ -559,6 +615,7 @@ public class Cybercorn extends ApplicationAdapter {
         px(SW - in - L, SH - in - T, L, T, CREAM, 0.5f); px(SW - in - T, SH - in - L, T, L, CREAM, 0.5f);
     }
 
+
     void drawStatic(float amt) {
         for (int i = 0; i < 520 * amt; i++) {
             float g = MathUtils.random(0.3f, 1f);
@@ -567,6 +624,7 @@ public class Cybercorn extends ApplicationAdapter {
         for (int i = 0; i < 4; i++) px(0, MathUtils.random(SH), SW, MathUtils.random(2f, 12f), i % 2 == 0 ? RED_HI : CREAM, 0.12f);
         px(0, 0, SW, SH, RED, 0.08f + 0.05f * MathUtils.sin(time * 12));
     }
+
 
     // =====================================================================
     //  SIMULATION (shared by single player and multiplayer)
@@ -577,10 +635,12 @@ public class Cybercorn extends ApplicationAdapter {
         killsThisWave = reachedThisWave = p1Points = p2Points = 0; gameOver = false; barnShake = 0;
     }
 
+
     void startWave(ArrayList<Enemy> queue, float gap) {
         spawnQueue.clear(); spawnQueue.addAll(queue); spawnGap = gap; spawnTimer = 0;
         killsThisWave = reachedThisWave = 0; waveActive = true; waveEnded = false; play("wave");
     }
+
 
     void updateWorld(float dt) {
         barnShake = Math.max(0, barnShake - dt);
@@ -621,6 +681,7 @@ public class Cybercorn extends ApplicationAdapter {
         if (waveActive && spawnQueue.isEmpty() && enemies.isEmpty()) { waveActive = false; waveEnded = true; }
     }
 
+
     Enemy findTarget(Tower t) {
         Enemy best = null; float r = t.range();
         for (Enemy e : enemies) {
@@ -629,6 +690,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
         return best;
     }
+
 
     void fire(Tower t) {
         float iv = effInterval(t); t.cooldown = iv; t.shootDur = Math.min(0.28f, iv); t.shootT = t.shootDur;
@@ -639,17 +701,20 @@ public class Cybercorn extends ApplicationAdapter {
         else play("fork", 0.3f, MathUtils.random(0.9f, 1.2f));
     }
 
+
     void damageEnemy(Enemy e, float dmg) {
         e.hp -= dmg; e.flash = 0.12f; e.hits++; play("hit", 0.35f, MathUtils.random(0.9f, 1.3f));
-        if (e.hits % 5 == 0) p1Points++;                          // +1 point for every 5 hits
-        if (e.hp <= 0 && !e.dead) { e.dead = true; killsThisWave++; p1Points += 5; burst(e.x, e.y + 14, CREAM, 14); play("pop", 0.6f, MathUtils.random(0.9f, 1.2f)); }
+        if (e.hits % 5== 0) p1Points++;                          // +1 point for every 5 hits
+        if (e.hp <= 0 && !e.dead) { e.dead = true; killsThisWave++; p1Points += 1; burst(e.x, e.y + 14, CREAM, 14); play("pop", 0.6f, MathUtils.random(0.9f, 1.2f)); }
     }
+
 
     /** Popcorn-style particle burst. */
     void burst(float x, float y, Color c, int n) {
         for (int i = 0; i < n; i++)
             parts.add(new Particle(x, y, MathUtils.random(-90f, 90f), MathUtils.random(40f, 170f), MathUtils.random(0.4f, 0.8f), MathUtils.random(2.5f, 5f), i % 3 == 0 ? GOLD : c));
     }
+
 
     /** A tower may be built on the field if it is inside the map, off the path, and not on the barn or another tower. */
     boolean canPlace(float wx, float wy) {
@@ -660,10 +725,12 @@ public class Cybercorn extends ApplicationAdapter {
         return true;
     }
 
+
     // =====================================================================
     //  MAIN LOOP + SCREEN ROUTING
     // =====================================================================
     boolean rawClick;
+
 
     @Override public void render() {
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f); time += dt;
@@ -684,7 +751,9 @@ public class Cybercorn extends ApplicationAdapter {
         hoverPrev = hoverNow; hoverNow = 0;
     }
 
+
     void go(Screen s) { screen = s; fade = 1; }
+
 
     // =====================================================================
     //  MENU / HELP / INTRO
@@ -707,6 +776,7 @@ public class Cybercorn extends ApplicationAdapter {
         textC("M = mute   |   Java + LibGDX", 640, 60, 1.0f, CREAM.cpy().lerp(SLATE, 0.4f));
     }
 
+
     ArrayList<String> helpText(int tab) {
         ArrayList<String> L = new ArrayList<String>();
         if (tab == 0) {
@@ -714,15 +784,15 @@ public class Cybercorn extends ApplicationAdapter {
             L.add("# THE SCREEN"); L.add("The game looks like a security-camera feed. Top-left shows the wave number and your money. Top-right is the PLAY button, which starts the next wave (x1/x2 changes game speed). The side panel on the right lists the towers you can buy plus the Security booster. Click the arrow tab on its edge to hide it or bring it back. Your barn sits on the right with its health bar underneath, and the path winds toward it from the left.");
             L.add("# BUYING AND PLACING TOWERS"); L.add("Click a tower card (or press 1, 2, 3), then move the mouse over the field. A semi-transparent circle shows the tower's range: green means you can build, red means the spot is blocked. Left-click to build. Towers can't go on the path, the barn, or another tower. Right-click or ESC cancels; hold SHIFT to keep placing.");
             L.add("# TOWER STATS"); L.add("Click any tower you've built and a menu slides in from the left showing its description, range, speed, damage, upgrade stats, upgrade cost and sell price. Each tower can be upgraded 5 times.");
-            L.add("- Scarecrow ($30): summons crows. Range 40, a shot every 0.7 s, damage 10. Upgrade $40: +5 range, +5 damage.");
-            L.add("- Microwave ($40): shoots balls of fire. Range 30, 1 s per shot, damage 15. Upgrade $45: +3 range, +3 damage.");
-            L.add("- Farmer ($60): throws pitchforks. Range 55, 0.3 s per shot, damage 5. Upgrade $50: +3 range, +5 damage.");
+            L.add("- Scarecrow ($25): summons crows. Range 50, a shot every 0.7 s, damage 10. Upgrade $40: +5 range, +5 damage.");
+            L.add("- Microwave ($50): shoots balls of fire. Range 40, 0.5 s per shot, damage 13. Upgrade $45: +3 range, +3 damage.");
+            L.add("- Farmer ($100): throws pitchforks. Range 70, 0.5 s per shot, damage 5. Upgrade $50: +3 range, +5 damage.");
             L.add("# THE ENEMIES"); L.add("- Easy corn (20% robot): 40 health, 5 barn damage, speed 15.");
             L.add("- Medium corn (50% robot): 75 health, 10 barn damage, speed 10.");
             L.add("- Hard corn (80% robot): 150 health, 15 barn damage, speed 5.");
             L.add("Waves get bigger and meaner as you go, and every 5 waves all enemies upgrade automatically (+health, +barn damage, +speed). Each enemy that reaches the barn takes away that much barn health.");
-            L.add("# MONEY"); L.add("After each wave you earn $40 plus $5 for every enemy you popped. Spend it wisely!");
-            L.add("# THE LAPTOP: HACKING AND SECURITY"); L.add("About every 15 seconds during a wave you get hacked: all your towers fire at half speed and half damage, enemies move at double speed, and the screen fills with static. A bar appears. Mash the left mouse button or SPACE to fill it before it drains! Buy the Security booster (under the towers) to add 5 seconds between hacks. It can be bought up to 5 times.");
+            L.add("# MONEY"); L.add("After each wave you earn $10 plus $5 for every enemy you popped. Spend it wisely!");
+            L.add("# THE LAPTOP: HACKING AND SECURITY"); L.add("About every 10 seconds during a wave you get hacked: all your towers fire at half speed and half damage, enemies move at double speed, and the screen fills with static. A bar appears. Mash the left mouse button or SPACE to fill it before it drains! Buy the Security booster (under the towers) to add 5 seconds between hacks. It can be bought up to 5 times.");
             L.add("# SHORTCUTS"); L.add("1/2/3 pick a tower, ESC cancels, M mutes the sound.");
         } else {
             L.add("# THE GOAL"); L.add("Two players share one keyboard. Player 1 (left) defends the barn with towers. Player 2 (right) sends robot corn to wreck it. The game lasts 5 waves and whoever has the most damage points at the end wins. If the barn's health reaches 0, Player 2 wins immediately.");
@@ -730,20 +800,23 @@ public class Cybercorn extends ApplicationAdapter {
             L.add("# BUY PHASE"); L.add("Both players start with $50 and the barn has 100 health. Every wave begins with 2 minutes of buying. Press READY to lock in what you bought. Anything you haven't confirmed when the clock runs out is cancelled and refunded. Towers and enemies carry over to every later wave (even enemies that died). Boosters only last one wave, and you can buy each booster once per wave. Stats appear under each list, no click needed. When both players are ready, the panels close and the wave begins!");
             L.add("# PLAYER 1 - TOWERS (WASD)"); L.add("W/A move up the list, S/D move down, E selects, F switches between the Towers and Upgrades tabs. Choosing a tower enters placement mode: W/S change the row number, A/D change the column letter (like D5), E builds it, Q cancels. The Upgrades tab lists your towers so you can upgrade them.");
             L.add("# PLAYER 2 - ENEMIES (ARROW KEYS)"); L.add("The arrow keys move through the lists, ENTER selects or buys, and / switches between the Enemies and Upgrades tabs. Each purchase adds one enemy to your army, and enemies come out in the order you bought them. Upgrades apply to every enemy of that type.");
-            L.add("- Easy $30 (upgrade $40): 40 hp, 5 barn damage, speed 15. Upgrade +10 hp, +10 dmg, +3 speed.");
-            L.add("- Medium $40 (upgrade $45): 75 hp, 10 barn damage, speed 10. Upgrade +25 hp, +15 dmg, +3 speed.");
-            L.add("- Hard $60 (upgrade $50): 150 hp, 15 barn damage, speed 5. Upgrade +45 hp, +30 dmg, +3 speed.");
+            L.add("- Easy $10 (upgrade $40): 40 hp, 5 barn damage, speed 15. Upgrade +10 hp, +10 dmg, +3 speed.");
+            L.add("- Medium $20 (upgrade $45): 75 hp, 10 barn damage, speed 10. Upgrade +25 hp, +15 dmg, +3 speed.");
+            L.add("- Hard $30 (upgrade $50): 150 hp, 15 barn damage, speed 5. Upgrade +45 hp, +30 dmg, +3 speed.");
             L.add("# PLAYER 1 BOOSTERS"); L.add("- Sabotage $50: two random enemies go slower and do less damage.");
             L.add("- Slow Down $50: every enemy moves at half speed.");
             L.add("- Fire Up $60: your towers shoot twice as fast.");
             L.add("# PLAYER 2 BOOSTERS"); L.add("- Sabotage $50: one random tower shoots slower and does less damage.");
             L.add("- Speed Boost $50: every enemy moves at double speed.");
             L.add("- Teleportation $60: enemies spawn at the half-way point of the path.");
-            L.add("# HACKED AND SECURITY (BOTH PLAYERS)"); L.add("Hacked ($40) forces the other player into a button-mashing minigame during buy time: mash your select key (E or ENTER) until the bar is full. It just wastes their time. Security ($20) is a one-use shield: if you get hacked while holding it, the hack bounces back to the other player. If both players have Security, nobody gets hacked.");
-            L.add("# REWARDS"); L.add("After each wave both players get $40. Player 1 also gets $5 per enemy killed, and Player 2 gets $5 per enemy that reached the barn.");
+            L.add("# HACKED AND SECURITY (BOTH PLAYERS)"); L.add("- Hacked $40: forces the other player into a button-mashing mini game during buy time: mash your selected key (E or Enter) until the bar is full.");
+            L.add("- Security $20: one-use shield; if you get hacked while holding it, the hack bounces back to the other player."); 
+            L.add("If both players have Security, nobody gets hacked.");
+            L.add("# REWARDS"); L.add("After each wave player 1 gets $20 and player 2 gets $40. Player 1 also gets $5 per enemy killed, and Player 2 gets $5 per enemy that reached the barn.");
         }
         return L;
     }
+
 
     void drawHelp() {
         setMap(1.6f, 0, -150); drawField(); px(0, 0, SW, SH, DARK, 0.8f);
@@ -769,7 +842,9 @@ public class Cybercorn extends ApplicationAdapter {
         if (maxScroll > 0) { float frac = helpScroll / maxScroll, trackH = top - bottom; px(1150, bottom, 8, trackH, SLATE, 1); px(1150, bottom + (trackH - 50) * (1 - frac), 8, 50, AMBER, 1); }
     }
 
+
     static final int INTRO_FRAMES = 75;
+
 
     void startSP() {
         try {
@@ -782,6 +857,7 @@ public class Cybercorn extends ApplicationAdapter {
         } catch (Exception ex) { introFrames = null; beginSP(); }     // no intro files? just start the game
     }
 
+
     void drawIntro(float dt) {
         introT += dt; int f = (int) (introT * 5);
         if (f >= INTRO_FRAMES || clicked || just(Input.Keys.SPACE) || just(Input.Keys.ENTER) || just(Input.Keys.ESCAPE)) {
@@ -792,6 +868,7 @@ public class Cybercorn extends ApplicationAdapter {
         drawCamOverlay(); textR("click or SPACE to skip", SW - 40, 34, 1.0f, CREAM);
     }
 
+
     // =====================================================================
     //  SINGLE PLAYER
     // =====================================================================
@@ -800,10 +877,12 @@ public class Cybercorn extends ApplicationAdapter {
         placingType = null; selected = null; panelOpen = true; panelAnim = 1; popupAnim = 0; fast = false; toastT = 0; go(Screen.SP);
     }
 
-    /** Seconds between hacks: 15s base, +5s per Security level, with a little randomness. */
-    float hackInterval() { return (15 + 5 * secLevel) * (0.9f + 0.2f * (float) Math.random()); }
+
+    /** Seconds between hacks: 10s base, +5s per Security level, with a little randomness. */
+    float hackInterval() { return (10 + 5 * secLevel) * (0.9f + 0.2f * (float) Math.random()); }
     int securityCost() { return 20 + 10 * secLevel; }
     void toast(String s) { toastText = s; toastT = 2.5f; }
+
 
     void startSpWave() {
         ArrayList<Enemy> q = new ArrayList<Enemy>(); int level = (wave - 1) / 5;      // auto-upgrade every 5 waves
@@ -816,6 +895,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
         startWave(q, Math.max(0.35f, 1.0f - wave * 0.04f)); hackTimer = hackInterval(); hacked = false; selected = null; placingType = null;
     }
+
 
     void updateSP(float dt) {
         towerSpeedMul = hacked ? 0.5f : 1f; towerDmgMul = hacked ? 0.5f : 1f; enemySpeedMul = hacked ? 2f : 1f;
@@ -834,11 +914,12 @@ public class Cybercorn extends ApplicationAdapter {
         updateWorld(step);
         if (barnHealth <= 0) { finishSP(false); return; }
         if (waveEnded) {
-            waveEnded = false; hacked = false; int reward = 40 + 5 * killsThisWave; money += reward;
+            waveEnded = false; hacked = false; int reward = 10 + 5 * killsThisWave; money += reward;
             toast("Wave " + wave + " cleared!  +$" + reward); play("buy"); wave++;
             if (wave > SP_WAVES) finishSP(true);
         }
     }
+
 
     void finishSP(boolean win) {
         gameOver = true; waveActive = false; hacked = false; endLines.clear();
@@ -847,11 +928,13 @@ public class Cybercorn extends ApplicationAdapter {
         play(win ? "win" : "lose");
     }
 
+
     void drawGhost(TowerType tt, float wx, float wy, boolean ok) {
         float r = tt.range * RANGE_SCALE * mapS;
         circle(sx(wx), sy(wy), r, ok ? OLIVE_HI : RED_HI, 0.25f); ring(sx(wx), sy(wy), r, ok ? OLIVE_HI : RED_HI, 0.85f);
         sprite(towerAnims[tt.ordinal()][0].frames[0], sx(wx), sy(wy) + 15 * mapS, 54 * mapS, 54 * mapS, ok ? 0.8f : 0.45f);
     }
+
 
     void drawSP(float dt) {
         setMap(1.2f, 20, 0);
@@ -890,10 +973,12 @@ public class Cybercorn extends ApplicationAdapter {
         if (gameOver) drawEndOverlay();
     }
 
+
     void pickTower(TowerType tt) {
         if (placingType == tt) { placingType = null; return; }
         placingType = tt; selected = null; play("click");
     }
+
 
     void drawSpTopBar() {
         px(0, SH - 58, SW, 58, SLATE, 0.95f); px(0, SH - 60, SW, 3, AMBER, 1);
@@ -904,6 +989,7 @@ public class Cybercorn extends ApplicationAdapter {
         if (button(fast ? "x2" : "x1", SW - 284, SH - 52, 56, 42, fast ? AMBER : NAVY, true, 1.25f)) fast = !fast;
         if (toastT > 0) textC(toastText, 640 - 100, SH - 74, 1.4f, new Color(GOLD.r, GOLD.g, GOLD.b, Math.min(1f, toastT)));
     }
+
 
     void drawSpPanel() {
         float pw = 280, x = SW - pw * panelAnim;
@@ -930,12 +1016,13 @@ public class Cybercorn extends ApplicationAdapter {
             clicked = false;
             if (maxed) { play("error"); toast("Security is maxed out!"); }
             else if (!afford) { play("error"); toast("Not enough money!"); }
-            else { money -= securityCost(); secLevel++; play("upgrade"); toast("Security up! Hacks are now " + (15 + 5 * secLevel) + "s apart"); }
+            else { money -= securityCost(); secLevel++; play("upgrade"); toast("Security up! Hacks are now " + (10 + 5 * secLevel) + "s apart"); }
         }
         text("Left-click: build / select", x + 18, 150, 0.85f, CREAM.cpy().lerp(SLATE, 0.2f));
         text("Right-click or ESC: cancel", x + 18, 130, 0.85f, CREAM.cpy().lerp(SLATE, 0.2f));
         text("Mash click/SPACE when hacked!", x + 18, 110, 0.85f, RED_HI);
     }
+
 
     void drawSpPopup() {
         if (popupAnim < 0.01f) return;
@@ -965,6 +1052,7 @@ public class Cybercorn extends ApplicationAdapter {
         } else text("Click the map to build it  ($" + tt.cost + ")", x + 18, y + 60, 1.0f, GOLD);
     }
 
+
     void drawHackBox(float frac, String hint) {
         float w = 560, h = 200, x = 640 - w / 2, y = 260;
         panel(x, y, w, h, DARK, RED_HI, 0.96f);
@@ -972,6 +1060,7 @@ public class Cybercorn extends ApplicationAdapter {
         textC(hint, 640, y + h - 74, 1.2f, CREAM);
         bar(x + 30, y + 32, w - 60, 36, frac);
     }
+
 
     void drawEndOverlay() {
         px(0, 0, SW, SH, Color.BLACK, 0.68f);
@@ -984,13 +1073,16 @@ public class Cybercorn extends ApplicationAdapter {
         if (button("MAIN MENU", x + w - 330, y + 36, 280, 58, NAVY, true, 1.4f)) { gameOver = false; go(Screen.MENU); }
     }
 
+
     // =====================================================================
     //  MULTIPLAYER  (Player 1 = towers on WASD, Player 2 = corn on arrow keys)
     // =====================================================================
     static final float PW = 240;                      // side panel width
     String interText = "";
 
+
     void startMP() { beginMP(); }
+
 
     void resetPlayer(Player p) {
         p.money = 50; p.tab = 0; p.security = 0; p.points = 0; p.ready = false; p.hacked = false; p.hackBar = 0; p.toastT = 0; p.toast = "";
@@ -998,17 +1090,21 @@ public class Cybercorn extends ApplicationAdapter {
         for (int i = 0; i < p.boughtBoost.length; i++) p.boughtBoost[i] = false;
     }
 
+
     void beginMP() {
         resetWorld(); resetPlayer(p1); resetPlayer(p2); roster.clear();
         for (int i = 0; i < 3; i++) enemyLevel[i] = 0;
         for (int i = 0; i < 5; i++) { b1Active[i] = false; b2Active[i] = false; }
-        mpWave = 1; mpPhase = 0; buyTimer = 120; mpPanel = 1; p1Placing = false; curCol = 9; curRow = 6;
+        mpWave = 1; mpPhase = 0; buyTimer = 60; mpPanel = 1; p1Placing = false; curCol = 9; curRow = 6;
         setMap(1.0f, 240, 45); go(Screen.MP);
     }
 
+
     void toast(Player p, String s) { p.toast = s; p.toastT = 2.8f; }
 
+
     String cellLabel(int col, int row) { return COL_LETTERS.substring(col, col + 1) + (row + 1); }
+
 
     /** Turns a label like "D5" back into world coordinates (uses String methods), or null if the label is invalid. */
     float[] cellCenter(String label) {
@@ -1019,7 +1115,9 @@ public class Cybercorn extends ApplicationAdapter {
         return new float[]{col * CELL + CELL / 2f, row * CELL + CELL / 2f};
     }
 
+
     String labelOf(Tower t) { return cellLabel(MathUtils.clamp((int) (t.x / CELL), 0, COLS - 1), MathUtils.clamp((int) (t.y / CELL), 0, ROWS - 1)); }
+
 
     /** Towers sorted by grid label (A1, A2, B3 ...) using String.compareTo. */
     ArrayList<Tower> sortedTowers() {
@@ -1027,6 +1125,7 @@ public class Cybercorn extends ApplicationAdapter {
         Collections.sort(list, (a, b) -> labelOf(a).compareTo(labelOf(b)));
         return list;
     }
+
 
     void updateMP(float dt) {
         mpPanel = approach(mpPanel, mpPhase == 0 ? 1 : 0, dt * 2.2f);
@@ -1050,16 +1149,18 @@ public class Cybercorn extends ApplicationAdapter {
             updateWorld(dt); interTimer -= dt;
             if (interTimer <= 0) {
                 if (mpWave > MP_WAVES) finishMp();
-                else { mpPhase = 0; buyTimer = 120; p1.ready = p2.ready = false; for (int i = 0; i < 5; i++) { p1.boughtBoost[i] = false; p2.boughtBoost[i] = false; } }
+                else { mpPhase = 0; buyTimer = 60; p1.ready = p2.ready = false; for (int i = 0; i < 5; i++) { p1.boughtBoost[i] = false; p2.boughtBoost[i] = false; } }
             }
         }
     }
+
 
     void discardPending(Player p) {
         for (int k = p.pending.size() - 1; k >= 0; k--) { Purchase pu = p.pending.get(k); pu.undo.run(); p.money += pu.cost; }
         p.pending.clear(); if (p == p1) p1Placing = false;
         toast(p, "Time's up! Unconfirmed items were refunded.");
     }
+
 
     void beginMpWave() {
         mpPhase = 1; p1Placing = false; p1.hacked = p2.hacked = false; p1.hackBar = p2.hackBar = 0;
@@ -1076,13 +1177,15 @@ public class Cybercorn extends ApplicationAdapter {
         startWave(q, 0.8f);
     }
 
+
     void endMpWave() {
-        waveEnded = false; int g1 = 40 + 5 * killsThisWave, g2 = 40 + 5 * reachedThisWave; p1.money += g1; p2.money += g2;
-        interText = "WAVE " + mpWave + " COMPLETE|P1 killed " + killsThisWave + " corn  (+$" + g1 + ")|" + reachedThisWave + " reached the barn  (P2 +$" + g2 + ")";
+        waveEnded = false; int g1 = 20+ 5 * killsThisWave, g2 = 40+ 5 * reachedThisWave; p1.money += g1; p2.money += g2;
+        interText = "WAVE " + mpWave + " COMPLETE|P1 killed " + killsThisWave + " corn  (+"+g1+")|"+reachedThisWave+"reachedthebarn (P2+" + g2 + ")";
         for (int i = 0; i < 5; i++) { b1Active[i] = false; b2Active[i] = false; }
         enemySpeedMul = towerSpeedMul = towerDmgMul = 1f; for (Tower t : towers) t.sabotaged = false;
         mpWave++; mpPhase = 2; interTimer = 3.2f; play("buy");
     }
+
 
     void finishMp() {
         gameOver = true; waveActive = false; endLines.clear(); p1.points = p1Points; p2.points = p2Points;
@@ -1093,6 +1196,7 @@ public class Cybercorn extends ApplicationAdapter {
         endLines.add("Player 1 (towers): " + p1Points + " points"); endLines.add("Player 2 (corn): " + p2Points + " points"); endLines.add("Barn health left: " + (int) Math.ceil(barnHealth));
         play(endTitle.equals("PLAYER 2 WINS!") ? "lose" : "win");
     }
+
 
     // ---------- input handling for the buy phase ----------
     void handleMpKeys(Player p, int who, int kUp, int kDown, int kLeft, int kRight, int kSel, int kTab, int kCancel) {
@@ -1122,6 +1226,7 @@ public class Cybercorn extends ApplicationAdapter {
         if (just(kSel)) activate(p, who);
     }
 
+
     void activate(Player p, int who) {
         int i = p.sel[p.tab];
         if (p.tab == 0) {
@@ -1132,10 +1237,12 @@ public class Cybercorn extends ApplicationAdapter {
         else upgradeEnemyMp(i);
     }
 
+
     void startPlacing(TowerType t) {
         if (p1.money < t.cost) { toast(p1, "Not enough money for " + t.label); play("error"); return; }
         p1Placing = true; p1PlaceType = t; play("click");
     }
+
 
     void confirmPlacement() {
         String label = cellLabel(curCol, curRow); float[] c = cellCenter(label);
@@ -1146,6 +1253,7 @@ public class Cybercorn extends ApplicationAdapter {
         p1Placing = false; play("place"); play("buy"); burst(c[0], c[1], OLIVE_HI, 8); toast(p1, t.type.label + " placed at " + label + ". Press READY to confirm.");
     }
 
+
     void buyEnemy(int i) {
         EnemyType t = EnemyType.values()[i];
         if (roster.size() >= 40) { toast(p2, "Army is full (40)"); play("error"); return; }
@@ -1154,6 +1262,7 @@ public class Cybercorn extends ApplicationAdapter {
         p2.pending.add(new Purchase(t.label, t.cost, () -> roster.remove(idx)));
         play("buy"); toast(p2, "Bought " + t.label + "  (army: " + roster.size() + ")");
     }
+
 
     void upgradeTowerMp(Tower t) {
         int cost = t.type.upgradeCost;
@@ -1164,6 +1273,7 @@ public class Cybercorn extends ApplicationAdapter {
         play("upgrade"); toast(p1, t.type.label + " is now level " + t.level);
     }
 
+
     void upgradeEnemyMp(int i) {
         EnemyType t = EnemyType.values()[i];
         if (enemyLevel[i] >= MAX_TOWER_LEVEL) { toast(p2, "Already max level"); play("error"); return; }
@@ -1172,6 +1282,7 @@ public class Cybercorn extends ApplicationAdapter {
         p2.pending.add(new Purchase("Upgrade " + t.label, t.upgradeCost, () -> enemyLevel[i]--));
         play("upgrade"); toast(p2, t.label + " upgraded to level " + enemyLevel[i]);
     }
+
 
     void buyBooster(int who, int idx) {
         Player me = who == 0 ? p1 : p2; String name = (who == 0 ? P1_BOOST : P2_BOOST)[idx]; int cost = BOOST_COST[idx];
@@ -1187,6 +1298,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     /** Hack rules: Security reflects the hack back; if both players have Security nobody gets hacked. */
     void fireHack(int who) {
         Player me = who == 0 ? p1 : p2, other = who == 0 ? p2 : p1;
@@ -1197,11 +1309,13 @@ public class Cybercorn extends ApplicationAdapter {
         } else { other.hacked = true; other.hackBar = 0; toast(me, "Hacked the other player!"); play("hack"); }
     }
 
+
     void setReady(Player p) {
         p.ready = true; p.pending.clear();
         if (p == p1) for (Tower t : towers) t.confirmed = true;
         play("buy"); toast(p, "Locked in! Waiting for the other player...");
     }
+
 
     // ---------- drawing ----------
     void drawMP(float dt) {
@@ -1223,6 +1337,7 @@ public class Cybercorn extends ApplicationAdapter {
         if (gameOver) drawEndOverlay();
     }
 
+
     void drawPlacementGrid() {
         if (!p1Placing) return;
         float w = COLS * CELL * mapS, h = ROWS * CELL * mapS;
@@ -1238,6 +1353,7 @@ public class Cybercorn extends ApplicationAdapter {
         drawGhost(p1PlaceType, cx, cy, ok);
     }
 
+
     void drawMpHud() {
         float cx = 640, hw = 360; px(cx - hw, SH - 62, hw * 2, 62, SLATE, 0.95f); px(cx - hw, SH - 64, hw * 2, 3, AMBER, 1);
         textC("WAVE " + Math.min(mpWave, MP_WAVES) + " / " + MP_WAVES, cx, SH - 6, 1.7f, CREAM);
@@ -1247,12 +1363,14 @@ public class Cybercorn extends ApplicationAdapter {
         text("REC", cx - hw + 30, SH - 46, 0.8f, CREAM);
     }
 
+
     String rowLabel(int who, int i) {
         if (i < 3) return who == 0 ? TowerType.values()[i].label : EnemyType.values()[i].label;
         if (i < 8) return (who == 0 ? P1_BOOST : P2_BOOST)[i - 3];
         return "READY";
     }
     int rowCost(int who, int i) { return i < 3 ? (who == 0 ? TowerType.values()[i].cost : EnemyType.values()[i].cost) : i < 8 ? BOOST_COST[i - 3] : 0; }
+
 
     void drawRow(float x, float y, float w, float h, boolean sel, Color c, String label, String right, TextureRegion icon, boolean dim) {
         if (sel) px(x - 2, y - 2, w + 4, h + 2, GOLD, 1);
@@ -1261,6 +1379,7 @@ public class Cybercorn extends ApplicationAdapter {
         text(label, x + (icon != null ? 36 : 8), y + h / 2 + 8, 1.0f, dim ? CREAM.cpy().lerp(SLATE, 0.5f) : CREAM);
         if (right != null) textR(right, x + w - 8, y + h / 2 + 8, 1.0f, GOLD);
     }
+
 
     ArrayList<String> statLines(int who, Player p) {
         ArrayList<String> L = new ArrayList<String>(); int i = p.sel[p.tab];
@@ -1291,6 +1410,7 @@ public class Cybercorn extends ApplicationAdapter {
         }
         return L;
     }
+
 
     void drawMpPanel(Player p, int who, float x) {
         Color acc = who == 0 ? OLIVE : RED; float rowH = 30;
@@ -1341,7 +1461,11 @@ public class Cybercorn extends ApplicationAdapter {
         }
     }
 
+
     void drawStaticPanel(float x) {
         for (int i = 0; i < 160; i++) { float g = MathUtils.random(0.3f, 1f); px(x + MathUtils.random(PW), MathUtils.random(SH), MathUtils.random(2f, 8f), 2, tc.set(g, g, g, 1), 0.3f); }
     }
 }
+
+
+
